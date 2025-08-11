@@ -2,51 +2,66 @@
 <html>
   <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LibReader</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   </head>
   <body>
 
+  <!-- Header with controls -->
+  <header class="header">
+    <div class="header-content">
+      <h1 class="logo">LibReader</h1>
+      <div class="header-controls">
+        <button id="darkModeToggle" class="control-btn" title="Toggle Dark Mode">
+          <i class="fas fa-moon"></i>
+        </button>
+        <button id="fullscreenToggle" class="control-btn" title="Toggle Fullscreen">
+          <i class="fas fa-expand"></i>
+        </button>
+        <a href="https://github.com/manthanabc/kumiko-rs" target="_blank" class="control-btn github-link" title="View on GitHub">
+          <i class="fab fa-github"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
   <div class="container">
     <div class="left">
-      <h1>LibReader</h1>
-
-      <p>
-        <strong>LibReader</strong> is an experimental manga reader written in Rust, leveraging WebAssembly (WASM) to deliver a smooth, high-performance reading experience — entirely within the browser and without the need for any backend processing.
-      </p>
+      <div class="description-card">
+        <p>
+          <strong>LibReader</strong> is an experimental manga reader written in Rust using WebAssembly for high-performance panel detection directly in the browser.
+        </p>
+      </div>
 
       <div class="controls">
-        <h2>Controls</h2>
+        <h2>Upload</h2>
 
         <div class="upload-group">
-          <label for="imageUploadFiles">Upload Image(s):</label>
+          <label for="imageUploadFiles">Images:</label>
           <input type="file" id="imageUploadFiles" accept="image/*" multiple>
         </div>
 
         <div class="upload-group">
-          <label for="imageUploadFolder">Upload Folder:</label>
+          <label for="imageUploadFolder">Folder:</label>
           <input type="file" id="imageUploadFolder" accept="image/*" webkitdirectory directory>
         </div>
 
-        <button id="loadExample">📂 Load Example</button>
+        <button id="loadExample" class="primary-btn">Load Example</button>
 
-        <div class="help-text">
-          <p>⬅ Press Left Arrow: Previous Panel</p>
-          <p>➡ Press Right Arrow: Next Panel</p>
-          <p>🖱 Click on Image: Move to Next Panel</p>
+        <div class="help-section">
+          <div class="help-item">
+            <kbd>←</kbd> <span>Previous Panel</span>
+          </div>
+          <div class="help-item">
+            <kbd>→</kbd> <span>Next Panel</span>
+          </div>
+          <div class="help-item">
+            <kbd>Click</kbd> <span>Next Panel</span>
+          </div>
         </div>
       </div>
-
-      <p>
-        <h3> Note </h3>
-
-          Algorithm is a modified version of 
-          <a href="https://github.com/njean42/kumiko" target="_blank">kumiko</a>,
-          but modified  to run <strong> ~100x faster </strong> than available implementation.
-
-        This demo showcases the potential of using image processing directly inside browser,
-        Used Algorithm has issues and inaccuracies, the v2 would provide a much more robust algorithm designed to work on wide range of mangas. 
-      </p>
     </div>
 
     <div class="right">
@@ -54,91 +69,87 @@
     </div>
   </div>
 
-  <style>
-    body, html {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      font-family: sans-serif;
+  <!-- Fullscreen overlay -->
+  <div id="fullscreenOverlay" class="fullscreen-overlay">
+    <div class="fullscreen-controls">
+      <button id="exitFullscreen" class="fullscreen-btn">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div id="fullscreenReader" class="fullscreen-reader"></div>
+  </div>
+
+  <script src="./jquery-3.2.1.min.js"></script>
+  <script src="./reader.js"></script>
+  <script type="module" src="./main.js"></script>
+
+  <script>
+    // Dark mode functionality
+    const darkModeToggle = document.getElementById('darkModeToggle');
+    const body = document.body;
+    
+    // Check for saved dark mode preference
+    const isDarkMode = localStorage.getItem('darkMode') === 'true';
+    if (isDarkMode) {
+      body.classList.add('dark-mode');
+      darkModeToggle.innerHTML = '<i class="fas fa-sun"></i>';
     }
-
-    .container {
-      display: flex;
-      height: 100vh;
+    
+    darkModeToggle.addEventListener('click', () => {
+      body.classList.toggle('dark-mode');
+      const isDark = body.classList.contains('dark-mode');
+      localStorage.setItem('darkMode', isDark);
+      darkModeToggle.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+    });
+    
+    // Simple fullscreen functionality
+    const fullscreenToggle = document.getElementById('fullscreenToggle');
+    const fullscreenOverlay = document.getElementById('fullscreenOverlay');
+    const exitFullscreen = document.getElementById('exitFullscreen');
+    const fullscreenReader = document.getElementById('fullscreenReader');
+    const kumikoReader = document.getElementById('kumiko-reader');
+    
+    function enterFullscreen() {
+      fullscreenOverlay.style.display = 'flex';
+      body.classList.add('fullscreen-active');
+      
+      // Clone the reader content to fullscreen
+      const readerClone = kumikoReader.cloneNode(true);
+      readerClone.id = 'kumiko-reader-fullscreen';
+      fullscreenReader.innerHTML = '';
+      fullscreenReader.appendChild(readerClone);
+      
+      // Try to use browser fullscreen API
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen();
+      }
     }
-
-    .left, .right {
-      width: 50%;
-      padding: 20px;
-      box-sizing: border-box;
-      overflow-y: auto;
+    
+    function exitFullscreenMode() {
+      fullscreenOverlay.style.display = 'none';
+      body.classList.remove('fullscreen-active');
+      
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
     }
-
-    .kumiko-reader {
-      width: 100%;
-      height: 100%;
-      border: 1px solid #ccc;
-      background-color: #f9f9f9;
-    }
-  </style>
-
-    <script src="./jquery-3.2.1.min.js"></script>
-    <script src="./reader.js"></script>
-    <script type="module" src="./main.js"></script>
-
-
-    <style>
-.controls {
-  background: #f4f4f4;
-  padding: 20px;
-  border-radius: 12px;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-  max-width: 400px;
-}
-
-.controls h2 {
-  margin-top: 0;
-  font-size: 1.4em;
-  margin-bottom: 16px;
-}
-
-.upload-group {
-  margin-bottom: 16px;
-}
-
-.upload-group label {
-  display: block;
-  margin-bottom: 6px;
-  font-weight: 600;
-}
-
-.upload-group input[type="file"] {
-  display: block;
-  width: 100%;
-}
-
-.controls button {
-  padding: 10px 15px;
-  font-size: 1em;
-  background-color: #007bff;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  margin-bottom: 20px;
-}
-
-.controls button:hover {
-  background-color: #0056b3;
-}
-
-.help-text {
-  font-size: 0.9em;
-  color: #555;
-  border-top: 1px solid #ddd;
-  padding-top: 10px;
-}
-
-    </style>
-  </body>
+    
+    fullscreenToggle.addEventListener('click', enterFullscreen);
+    exitFullscreen.addEventListener('click', exitFullscreenMode);
+    
+    // Close fullscreen on escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && body.classList.contains('fullscreen-active')) {
+        exitFullscreenMode();
+      }
+    });
+    
+    // Handle fullscreen changes
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && body.classList.contains('fullscreen-active')) {
+        exitFullscreenMode();
+      }
+    });
+  </script>
+</body>
 </html>
